@@ -8,7 +8,7 @@ set -e
 show_help() {
   echo $'\nUsage:\tbuild.sh [OPTIONS]\n
 Options:\n
-	-i, --image-name\tDocker image name (default: ros2_<ros_distro>_eta)\n
+	-i, --image-name\tDocker image name (default: ros2_<ros_distro>_eta_base)\n
 	-d, --ros-distro\tROS 2 distro (default: kilted)\n
 	-h, --help\t\tShow this help message\n
 Example:\n
@@ -52,7 +52,7 @@ done
 # 4) Defaults
 ######################
 ROS_DISTRO="${ROS_DISTRO:-kilted}"
-IMAGE_NAME="${IMAGE_NAME:-ros2_${ROS_DISTRO}_eta}"
+IMAGE_NAME="${IMAGE_NAME:-ros2_${ROS_DISTRO}_eta_base}"
 USERID="1000"
 USER="admin"
 
