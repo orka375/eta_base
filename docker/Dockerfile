@@ -53,8 +53,22 @@ RUN mkdir -p /home/$USER/ros_ws/src /home/$USER/ros_ws/build /home/$USER/ros_ws/
 WORKDIR /home/$USER/ros_ws/src
 
 RUN git clone https://github.com/orka375/eta_base.git
+RUN git clone --recurse-submodules https://github.com/orka375/eta_robots.git -b restore
+
+
+RUN cd /home/$USER/ros_ws/src/eta_robots/UR_Driver
+RUN vcs import . < Universal_Robots_ROS2_Driver.kilted.repos
+
+#TODO
+RUN git config --global credential.helper store 
+RUN git config --global user.email "admin@docker"
+RUN git config --global user.name "admin"
+
 
 WORKDIR /home/$USER/ros_ws
+
+RUN rosdep install --from-paths src --ignore-src -r -y
+
 RUN . /opt/ros/${ROS_DISTRO}/setup.sh && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
 
 ######################

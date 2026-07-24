@@ -44,3 +44,11 @@ ros-${ROS_DISTRO}-ament-lint-auto
 ros-${ROS_DISTRO}-ament-lint-common
 ros-${ROS_DISTRO}-ament-cmake-pytest
 ros-${ROS_DISTRO}-ament-index-python
+
+python3-vcstool
+
+ros-${ROS_DISTRO}-ur-description
+ros-${ROS_DISTRO}-ur-msgs
+
+ros-${ROS_DISTRO}-ros-controllers
+
