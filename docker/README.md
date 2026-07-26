@@ -43,6 +43,20 @@ You can also set a specific image name:
 ./docker/run.sh
 ```
 
+If your GUI apps cannot open a display, make sure the host X11 socket is available and the host has authorized local Docker clients:
+
+```sh
+ls -la /tmp/.X11-unix
+echo $DISPLAY
+xhost +local:
+```
+
+If you run the container as root, use:
+
+```sh
+xhost +SI:localuser:root
+```
+
 To run Jazzy:
 
 ```sh

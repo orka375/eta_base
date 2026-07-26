@@ -56,8 +56,6 @@ RUN git clone https://github.com/orka375/eta_base.git
 RUN git clone --recurse-submodules https://github.com/orka375/eta_robots.git -b restore
 
 
-RUN cd /home/$USER/ros_ws/src/eta_robots/UR_Driver
-RUN vcs import . < Universal_Robots_ROS2_Driver.kilted.repos
 
 #TODO
 RUN git config --global credential.helper store 
@@ -78,6 +76,7 @@ RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /home/$USER/.bashrc
 RUN echo "source /home/$USER/ros_ws/install/setup.bash" >> /home/$USER/.bashrc
 RUN echo "source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash" >> /home/$USER/.bashrc
 RUN echo "export ROS_DOMAIN_ID=1" >> /home/$USER/.bashrc
+RUN echo "export QT_X11_NO_MITSHM=1" >> /home/$USER/.bashrc
 
 ######################
 # 7) Pip

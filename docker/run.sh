@@ -95,8 +95,12 @@ if [ -z "$DISPLAY" ]; then
     echo "DISPLAY was empty. Setting DISPLAY=$DISPLAY"
 fi
 
+if [ ! -d /tmp/.X11-unix ]; then
+    echo "Warning: /tmp/.X11-unix does not exist on the host. X11 apps will not work until the host X socket is available."
+fi
+
 if command -v xhost >/dev/null 2>&1; then
-    xhost +local:docker
+    xhost +local:
 else
     echo "Warning: xhost not found"
 fi
@@ -184,7 +188,7 @@ function onexit() {
     sudo docker rm "$CONTAINER_NAME" >/dev/null 2>&1
 
     if command -v xhost >/dev/null 2>&1; then
-        xhost -local:docker
+        xhost -local:
     fi
 }
 
