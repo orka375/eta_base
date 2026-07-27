@@ -27,19 +27,14 @@ echo "Running the container..."
 # Paths
 # -----------------------
 
-REPOSITORY_FOLDER_PATH="$(cd "$(dirname "$0")"; cd ..; pwd)"
-REPOSITORY_FOLDER_NAME="$(basename "$REPOSITORY_FOLDER_PATH")"
+USER="admin"
+REPOSITORY_FOLDER_PATH="$(cd "$(dirname "$0")"; cd ../../..; pwd)"
+ROS_DISTRO=${ROS_DISTRO:-kilted}
+IMAGE_NAME=${IMAGE_NAME:-ros2_${ROS_DISTRO}_eta_base}
+CONTAINER_NAME=${CONTAINER_NAME:-ros2_${ROS_DISTRO}_eta_base_container}
 
-ROS_DISTRO=""
-IMAGE_NAME=""
-CONTAINER_NAME=""
-NVIDIA_FLAGS=""
 
-SSH_PATH="/home/$USER/.ssh"
-SSH_AUTH_SOCK_USER="$SSH_AUTH_SOCK"
-
-WORKSPACE_SRC_CONTAINER="/home/$(whoami)/ws/src/$REPOSITORY_FOLDER_NAME"
-WORKSPACE_ROOT_CONTAINER="/home/$(whoami)/ws"
+WORKSPACE_ROOT_CONTAINER="/home/$USER/ros_ws"
 
 # -----------------------
 # Arguments
@@ -76,31 +71,23 @@ done
 
 
 # -----------------------
-# Defaults
-# -----------------------
-
-ROS_DISTRO=${ROS_DISTRO:-kilted}
-IMAGE_NAME=${IMAGE_NAME:-ros2_${ROS_DISTRO}_eta_base}
-CONTAINER_NAME=${CONTAINER_NAME:-ros2_${ROS_DISTRO}_eta_base_container}
-
-
-# -----------------------
 # X11 setup
 # -----------------------
-
-echo "Configuring X11..."
 
 if [ -z "$DISPLAY" ]; then
     export DISPLAY=:0
     echo "DISPLAY was empty. Setting DISPLAY=$DISPLAY"
 fi
 
-if [ ! -d /tmp/.X11-unix ]; then
-    echo "Warning: /tmp/.X11-unix does not exist on the host. X11 apps will not work until the host X socket is available."
-fi
+XAUTH=/tmp/.docker.xauth
 
 if command -v xhost >/dev/null 2>&1; then
-    xhost +local:
+    echo "Configuring X11 access..."
+
+    xauth nlist "$DISPLAY" 2>/dev/null | sed 's/^..../ffff/' | xauth -f "$XAUTH" nmerge - 2>/dev/null
+    chmod 644 "$XAUTH"
+
+
 else
     echo "Warning: xhost not found"
 fi
@@ -110,11 +97,11 @@ fi
 # Build cache folders
 # -----------------------
 
-mkdir -p "${REPOSITORY_FOLDER_PATH}/.build"
-mkdir -p "${REPOSITORY_FOLDER_PATH}/.install"
+mkdir -p "${REPOSITORY_FOLDER_PATH}/build"
+mkdir -p "${REPOSITORY_FOLDER_PATH}/install"
 
-sudo chown -R "$USER" "${REPOSITORY_FOLDER_PATH}/.build"
-sudo chown -R "$USER" "${REPOSITORY_FOLDER_PATH}/.install"
+sudo chown -R "$(whoami)" "${REPOSITORY_FOLDER_PATH}/build"
+sudo chown -R "$(whoami)" "${REPOSITORY_FOLDER_PATH}/install"
 
 
 # -----------------------
@@ -122,16 +109,14 @@ sudo chown -R "$USER" "${REPOSITORY_FOLDER_PATH}/.install"
 # -----------------------
 
 if sudo docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    echo "
-Error:
-Container '$CONTAINER_NAME' already exists.
+    echo "Starting existing container..."
+    sudo docker start -ai "$CONTAINER_NAME"
 
-Remove it with:
-  docker rm $CONTAINER_NAME
+    if command -v xhost >/dev/null 2>&1; then
+        xhost -SI:localuser:$USER
+    fi
 
-or choose another name.
-"
-    exit 1
+    exit 0
 fi
 
 
@@ -155,16 +140,16 @@ sudo docker run \
     $NVIDIA_FLAGS \
     \
     -e DISPLAY="$DISPLAY" \
+    -e XAUTHORITY=/tmp/.docker.xauth \
     -e QT_X11_NO_MITSHM=1 \
-    -e SSH_AUTH_SOCK="$SSH_AUTH_SOCK_USER" \
+    -e XDG_RUNTIME_DIR=/tmp/runtime-root \
     \
+    -v "$XAUTH:/tmp/.docker.xauth:rw" \
     -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-    -v "$(dirname "$SSH_AUTH_SOCK_USER")":"$(dirname "$SSH_AUTH_SOCK_USER")" \
     \
-    -v "${REPOSITORY_FOLDER_PATH}:${WORKSPACE_SRC_CONTAINER}" \
-    -v "${REPOSITORY_FOLDER_PATH}/.build:${WORKSPACE_ROOT_CONTAINER}/build:rw" \
-    -v "${REPOSITORY_FOLDER_PATH}/.install:${WORKSPACE_ROOT_CONTAINER}/install:rw" \
-    -v "$SSH_PATH:$SSH_PATH" \
+    -v "${REPOSITORY_FOLDER_PATH}:${WORKSPACE_ROOT_CONTAINER}" \
+    -v "${REPOSITORY_FOLDER_PATH}/build:${WORKSPACE_ROOT_CONTAINER}/build:rw" \
+    -v "${REPOSITORY_FOLDER_PATH}/install:${WORKSPACE_ROOT_CONTAINER}/install:rw" \
     \
     --name "$CONTAINER_NAME" \
     "$IMAGE_NAME"
@@ -177,6 +162,7 @@ sudo docker run \
 function onexit() {
 
     echo ""
+
     read -p "Save container changes into image '$IMAGE_NAME'? [y/n]: " answer
 
     if [[ "${answer:0:1}" =~ y|Y ]]; then
@@ -185,11 +171,8 @@ function onexit() {
     fi
 
     sudo docker stop "$CONTAINER_NAME" >/dev/null 2>&1
-    sudo docker rm "$CONTAINER_NAME" >/dev/null 2>&1
 
-    if command -v xhost >/dev/null 2>&1; then
-        xhost -local:
-    fi
+ 
 }
 
 trap onexit EXIT

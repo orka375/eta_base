@@ -69,11 +69,16 @@ RUN rosdep install --from-paths src --ignore-src -r -y
 
 RUN . /opt/ros/${ROS_DISTRO}/setup.sh && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
 
+
+RUN mkdir -p /home/$USER/ros_ws/src/Robots /home/$USER/ros_ws/build /home/$USER/ros_ws/install
+
+WORKDIR /home/$USER/ros_ws/src/Robots
+
 ######################
 # 6) Bashrc
 ######################
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /home/$USER/.bashrc
-RUN echo "source /home/$USER/ros_ws/install/setup.bash" >> /home/$USER/.bashrc
+RUN echo 'if [ -f /home/$USER/ros_ws/install/setup.bash ]; then source /home/$USER/ros_ws/install/setup.bash; fi' >> /home/$USER/.bashrc
 RUN echo "source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash" >> /home/$USER/.bashrc
 RUN echo "export ROS_DOMAIN_ID=1" >> /home/$USER/.bashrc
 RUN echo "export QT_X11_NO_MITSHM=1" >> /home/$USER/.bashrc
@@ -85,7 +90,13 @@ RUN sudo pip install nudged \
     transforms3d \
     psycopg2 \
     pyqt5 \
+    selectors2 \
     --break-system-packages
+
+# now its crazy
+
+
+
 ######################
 # 8) Workspace
 ######################

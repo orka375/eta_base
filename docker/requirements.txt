@@ -24,3 +24,5 @@ software-properties-common
 sudo
 tmux
 xterm
+libgflags-dev
+libserial-dev
