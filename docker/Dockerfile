@@ -49,28 +49,28 @@ RUN sudo apt-get update && sudo apt-get upgrade -y && rosdep update
 ######################
 # 5) Gits and Sources
 ######################
-RUN mkdir -p /home/$USER/ros_ws/src /home/$USER/ros_ws/build /home/$USER/ros_ws/install
+
+RUN git config --global credential.helper store 
+RUN git config --global user.email "admin@docker"
+RUN git config --global user.name "admin"
+
+
+
+RUN mkdir -p /home/$USER/ros_ws/build /home/$USER/ros_ws/install /home/$USER/ros_ws/log /home/$USER/ros_ws/mount
 WORKDIR /home/$USER/ros_ws/src
 
 RUN git clone https://github.com/orka375/eta_base.git
 RUN git clone --recurse-submodules https://github.com/orka375/eta_robots.git -b restore
 
 
-
-#TODO
-RUN git config --global credential.helper store 
-RUN git config --global user.email "admin@docker"
-RUN git config --global user.name "admin"
-
-
 WORKDIR /home/$USER/ros_ws
-
+RUN rosdep update
 RUN rosdep install --from-paths src --ignore-src -r -y
 
 RUN . /opt/ros/${ROS_DISTRO}/setup.sh && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
 
 
-RUN mkdir -p /home/$USER/ros_ws/src/Robots /home/$USER/ros_ws/build /home/$USER/ros_ws/install
+
 
 WORKDIR /home/$USER/ros_ws/src/Robots
 
